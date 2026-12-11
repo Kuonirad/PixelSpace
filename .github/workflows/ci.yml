@@ -1,0 +1,22 @@
+name: Verify PixelSpace
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: git lfs fsck --pointers HEAD
+      - run: python scripts/ci/check_blob_sizes.py
+      - run: python -m pip install .
+      - run: python -m unittest discover -s tests -v

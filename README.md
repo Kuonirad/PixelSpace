@@ -12,7 +12,7 @@ This repository is a runnable starting point for pixel-space experiments. The re
 | Corpus training | The training loop keeps one decoded image and its working arrays in RAM. Size memory for the largest image, including its mask and feature arrays. Reserve disk for the source corpus, derived data, environments and checkpoints. |
 | Sampling | One draw per output pixel. Doubling both dimensions quadruples the number of sequential draws. Start with 64 × 64 for interactive runs. |
 
-Hardware budgets are planning estimates. The reference generator's count table occupies about 2.1 MiB independent of corpus size. GPU requirements for a future neural implementation depend on its architecture, resolution, batch size and precision.
+Hardware budgets are planning estimates. The reference generator's count table occupies about 2.1 MiB independent of corpus size. The optional Runpod generator trainer uses CuPy with a CUDA 12.9-compatible NVIDIA driver. Its working memory scales with the largest input image.
 
 ## Installation
 
@@ -104,6 +104,10 @@ Ingestion writes one JSON object per image in deterministic path order. Each rec
 - **Extending the scaffold.** Keep dataset loading in `ingestion/`, generator sampling in `generator/` and new artifact detectors in `rewards/artifact_detection/`. Give incompatible checkpoints a new kind or format version. The current reward can score generated samples independently of the generator fit.
 
 All training commands accept `--output`. Inference commands accept `--weights` and `--output`; see each script's `--help` for defaults.
+
+## Automated GPU training
+
+The Runpod integration fits the generator on an NVIDIA GPU after a code push. GitHub Actions opens a tracking issue for each run and reports the checkpoint path and checksum on completion. Configure a queue endpoint, dataset volume, and GitHub Actions settings to enable it. [Deployment and recovery guide](integrations/runpod/README.md)
 
 ## Large files and releases
 

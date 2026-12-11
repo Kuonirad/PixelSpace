@@ -7,14 +7,14 @@ EDGE = COLORS
 SHAPE = (COLORS + 1, COLORS + 1, COLORS)
 
 
-def observe(counts, rgb):
+def observe(counts, rgb, xp=np):
     red, green, blue = (rgb // 64).transpose(2, 0, 1)
     pixels = red * 16 + green * 4 + blue
-    left = np.full_like(pixels, EDGE)
-    upper = np.full_like(pixels, EDGE)
+    left = xp.full_like(pixels, EDGE)
+    upper = xp.full_like(pixels, EDGE)
     left[:, 1:] = pixels[:, :-1]
     upper[1:] = pixels[:-1]
-    np.add.at(counts, (left, upper, pixels), 1)
+    xp.add.at(counts, (left, upper, pixels), 1)
 
 
 def synthesize(counts, width, height, seed):

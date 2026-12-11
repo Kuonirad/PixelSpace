@@ -1,0 +1,56 @@
+name: Runpod GPU training
+on:
+  push:
+    branches: ['**']
+    paths-ignore:
+      - '**/*.md'
+      - 'LICENSE*'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  train:
+    if: ${{ startsWith(github.ref, 'refs/heads/') && !github.event.deleted && vars.RUNPOD_ENDPOINT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      issues: write
+    env:
+      RUNPOD_ENDPOINT_ID: ${{ vars.RUNPOD_ENDPOINT_ID }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Submit the pushed commit
+        if: github.run_attempt == 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python3 scripts/ci/runpod_training.py submit "$RUNNER_TEMP/runpod.json"
+      - name: Save the job receipt
+        if: github.run_attempt == 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: runpod-receipt
+          path: ${{ runner.temp }}/runpod.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Recover the original job on reruns
+        if: github.run_attempt != 1
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: runpod-receipt
+          path: ${{ runner.temp }}
+      - name: Report Runpod status to the tracking issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python3 scripts/ci/runpod_training.py monitor "$RUNNER_TEMP/runpod.json"
+      - name: Request provider cancellation
+        if: cancelled()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python3 scripts/ci/runpod_training.py cancel "$RUNNER_TEMP/runpod.json"

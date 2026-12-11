@@ -8,13 +8,19 @@ from pixelspace.rewards.artifact_detection import residual
 from pixelspace.storage import save_weights
 
 
-def fit_generator(root, manifest, output):
-    counts = np.zeros(raster.SHAPE, dtype=np.uint64)
+def fit_generator(root, manifest, output, *, device="cpu"):
+    if device == "cuda":
+        import cupy as xp
+    elif device == "cpu":
+        xp = np
+    else:
+        raise ValueError(f"Unknown device: {device}")
+    counts = xp.zeros(raster.SHAPE, dtype=xp.uint64)
     for image, _ in samples(root, manifest, "clean"):
-        raster.observe(counts, image)
+        raster.observe(counts, xp.asarray(image), xp)
     if not counts.any():
         raise ValueError("Generator training needs images in clean/")
-    save_weights(output, "raster", counts)
+    save_weights(output, "raster", counts if device == "cpu" else xp.asnumpy(counts))
 
 
 def fit_reward(root, manifest, output):
